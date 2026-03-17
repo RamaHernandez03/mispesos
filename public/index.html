@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mispesos.ar — Inversiones, Watchlist & Cashflow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── NAV (sticky, nunca rompe) ──────────────────── -->
+  <header class="site-nav" id="site-nav">
+    <div class="nav-bar">
+      <a class="logo-block" href="#" onclick="switchTab('pesos');return false">
+        <span class="logo-mis">mis</span><span class="logo-pesos">pesos</span><span class="logo-ar">.ar</span>
+      </a>
+
+      <!-- Tabs desktop -->
+      <nav class="tabs-desktop" id="tabs-desktop">
+        <button class="tab-btn active" data-tab="pesos">🇦🇷 Pesos</button>
+        <button class="tab-btn" data-tab="cripto">₿ Cripto</button>
+        <button class="tab-btn" data-tab="dolares">💵 Dólares</button>
+        <button class="tab-btn" data-tab="watchlist">📈 Watchlist</button>
+        <button class="tab-btn" data-tab="cashflow">📅 Cashflow</button>
+      </nav>
+
+      <!-- Status + hamburger -->
+      <div class="nav-right">
+        <div class="status-pill" id="status-pill">
+          <span class="dot" id="status-dot"></span>
+          <span id="status-text">Cargando…</span>
+        </div>
+        <div id="pm-badge" class="pm-badge" style="display:none">BCRA <strong id="pm-tna">—</strong></div>
+        <div id="srv-badge" class="srv-badge" style="display:none" title="Servidor local conectado">⚡ local</div>
+        <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menú">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile menu -->
+    <div class="mobile-menu" id="mobile-menu">
+      <button class="tab-btn-m active" data-tab="pesos" onclick="switchTab('pesos');toggleMenu()">🇦🇷 Pesos</button>
+      <button class="tab-btn-m" data-tab="cripto" onclick="switchTab('cripto');toggleMenu()">₿ Cripto en ARS</button>
+      <button class="tab-btn-m" data-tab="dolares" onclick="switchTab('dolares');toggleMenu()">💵 Dólares digitales</button>
+      <button class="tab-btn-m" data-tab="watchlist" onclick="switchTab('watchlist');toggleMenu()">📈 Watchlist</button>
+      <button class="tab-btn-m" data-tab="cashflow" onclick="switchTab('cashflow');toggleMenu()">📅 Cashflow</button>
+    </div>
+  </header>
+
+  <div id="warnings-bar" class="warnings-bar"></div>
+
+  <main class="main-content">
+
+    <!-- ════════════════════════════════════════════════
+         TAB: PESOS
+    ════════════════════════════════════════════════ -->
+    <div id="tab-pesos" class="tab-content active">
+      <div class="tab-inner">
+
+        <div class="tab-intro-line">
+          <h1 class="tab-title">¿Dónde poner tus pesos hoy?</h1>
+          <span class="ranking-date" id="ranking-date">—</span>
+        </div>
+
+        <!-- Filtro horizonte -->
+        <div class="filter-bar">
+          <button class="f-btn active" data-h="todos">Todos</button>
+          <button class="f-btn" data-h="hoy">⚡ Liquidez inmediata</button>
+          <button class="f-btn" data-h="corto">📅 Corto (1–7d)</button>
+          <button class="f-btn" data-h="mediano">📈 Mediano (+30d)</button>
+        </div>
+
+        <!-- Hero -->
+        <div class="hero-block" id="hero-section">
+          <div class="hero-inner">
+            <div class="hero-eyebrow">Mejor opción ahora</div>
+            <div class="hero-name" id="hero-name">—</div>
+            <div class="hero-tna"  id="hero-tna">—</div>
+            <div class="hero-sub"  id="hero-sub">—</div>
+            <div class="hero-chips" id="hero-tops"></div>
+          </div>
+          <div class="hero-deco" aria-hidden="true">
+            <span class="deco-pct" id="deco-pct">—%</span>
+          </div>
+        </div>
+
+        <!-- Ranking -->
+        <div class="section-label">Ranking completo</div>
+        <div id="ranking-grid" class="rank-list">
+          <div class="rank-card skeleton"></div>
+          <div class="rank-card skeleton"></div>
+          <div class="rank-card skeleton"></div>
+          <div class="rank-card skeleton"></div>
+        </div>
+
+        <!-- Calculadora -->
+        <div class="section-label" style="margin-top:2.5rem">Calculadora</div>
+        <div class="calc-wrap">
+          <div class="calc-inputs">
+            <div class="input-group">
+              <label>Monto</label>
+              <div class="input-pfx"><span>$</span><input type="number" id="calc-monto" value="500000" min="1000" step="1000"/></div>
+            </div>
+            <div class="input-group">
+              <label>Días</label>
+              <input type="number" id="calc-dias" value="30" min="1" max="730"/>
+            </div>
+            <div class="input-group input-full">
+              <label>Instrumento</label>
+              <select id="calc-instrumento"></select>
+            </div>
+          </div>
+          <div class="calc-result" id="calc-result">
+            <div class="result-placeholder">Completá los datos para ver el cálculo</div>
+          </div>
+        </div>
+
+        <!-- Guía -->
+        <div class="section-label" style="margin-top:2.5rem">¿Qué me conviene?</div>
+        <div class="guide-grid">
+          <div class="guide-card"><div class="g-icon">⚡</div><div class="g-title">Hoy mismo</div><p>Usá una <strong>billetera virtual</strong> (Mercado Pago, Ualá, Cocos, Personal Pay). Rinde desde el primer peso sin plazo mínimo.</p></div>
+          <div class="guide-card"><div class="g-icon">📅</div><div class="g-title">1 a 7 días</div><p>La <strong>caución bursátil</strong> es ideal: alta tasa, plazo corto, garantía BYMA. Necesitás cuenta en un broker.</p></div>
+          <div class="guide-card"><div class="g-icon">📈</div><div class="g-title">30+ días</div><p>Un <strong>plazo fijo en banco mediano</strong> da la tasa más alta con riesgo casi nulo. Cubierto por FGD hasta $25M.</p></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         TAB: CRIPTO ARS
+    ════════════════════════════════════════════════ -->
+    <div id="tab-cripto" class="tab-content">
+      <div class="tab-inner">
+        <div class="tab-intro-line">
+          <h1 class="tab-title">Cripto en pesos <span class="tag tag-cripto">Variable</span></h1>
+          <span class="ranking-date" id="cripto-date">—</span>
+        </div>
+        <p class="tab-desc">Plataformas que pagan intereses sobre pesos argentinos. Rendimientos variables, sin garantía del FGD.</p>
+
+        <div class="section-label">Ranking por APY en ARS</div>
+        <div id="cripto-grid" class="rank-list">
+          <div class="rank-card skeleton"></div>
+          <div class="rank-card skeleton"></div>
+          <div class="rank-card skeleton"></div>
+        </div>
+
+        <!-- Calendario de pagos -->
+        <div class="section-label" style="margin-top:2.5rem">Calendario de pagos — Mes actual</div>
+        <div id="calendar-grid" class="cal-payment-grid"></div>
+
+        <div class="risk-box">⚠ Los rendimientos en plataformas cripto son variables y no están garantizados por el FGD. Verificá siempre antes de invertir.</div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         TAB: DÓLARES DIGITALES
+    ════════════════════════════════════════════════ -->
+    <div id="tab-dolares" class="tab-content">
+      <div class="tab-inner">
+        <div class="tab-intro-line">
+          <h1 class="tab-title">Dólares digitales <span class="tag tag-stable">Stablecoins</span></h1>
+          <span class="ranking-date" id="usd-date">2026-03-16</span>
+        </div>
+        <p class="tab-desc">USDT y USDC atadas al dólar. Comprás con pesos y ganás intereses en dólares todos los días.</p>
+
+        <div class="filter-bar">
+          <button class="f-btn active" data-moneda="todos">Todas</button>
+          <button class="f-btn" data-moneda="USDT">USDT</button>
+          <button class="f-btn" data-moneda="USDC">USDC</button>
+          <button class="f-btn" data-moneda="DAI">DAI</button>
+        </div>
+
+        <div class="section-label">Ranking por APY en USD</div>
+        <div id="usd-grid" class="rank-list"></div>
+
+        <!-- Calculadora USD -->
+        <div class="section-label" style="margin-top:2.5rem">Calculadora en dólares</div>
+        <div class="calc-wrap">
+          <div class="calc-inputs">
+            <div class="input-group">
+              <label>Monto (USD)</label>
+              <div class="input-pfx"><span>U$S</span><input type="number" id="calc-usd-monto" value="1000" min="1" step="100"/></div>
+            </div>
+            <div class="input-group">
+              <label>Días</label>
+              <input type="number" id="calc-usd-dias" value="365" min="1" max="730"/>
+            </div>
+            <div class="input-group input-full">
+              <label>Plataforma</label>
+              <select id="calc-usd-instrumento"></select>
+            </div>
+          </div>
+          <div class="calc-result" id="calc-usd-result">
+            <div class="result-placeholder">Completá los datos para ver el cálculo</div>
+          </div>
+        </div>
+
+        <div class="risk-box">⚠ USDT/USDC no son depósitos bancarios ni están regulados por el BCRA. Hay riesgo de contraparte en la plataforma y riesgo de desvinculación (históricamente bajo).</div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         TAB: WATCHLIST
+    ════════════════════════════════════════════════ -->
+    <div id="tab-watchlist" class="tab-content">
+      <div class="tab-inner">
+        <div class="tab-intro-line">
+          <h1 class="tab-title">Watchlist</h1>
+          <div class="srv-status" id="srv-status">
+            <span class="dot" id="srv-dot"></span>
+            <span id="srv-txt">Verificando servidor…</span>
+            <button class="btn-sm" onclick="checkServer()">↻</button>
+          </div>
+        </div>
+        <p class="tab-desc">Indicadores técnicos: EMA 200W, RSI, MACD, volumen. Datos via Yahoo Finance (~15 min diferidos). Requiere <code>node server.js</code>.</p>
+
+        <!-- Controles -->
+        <div class="wl-controls">
+          <div class="wl-row">
+            <input type="text" id="wl-ti" class="wl-input" placeholder="AAPL, GGAL, AL30, BTC-USD…" onkeydown="if(event.key==='Enter')wlAdd()"/>
+            <select id="wl-tp" class="wl-select">
+              <option value="equity_us">Acción US</option>
+              <option value="equity_arg">Cedear / ARG</option>
+              <option value="bond">Bono ARG</option>
+              <option value="crypto">Cripto</option>
+            </select>
+            <button class="btn-primary" onclick="wlAdd()">+ Agregar</button>
+            <button class="btn-sec" onclick="wlRefreshAll()">↻ Todo</button>
+            <button class="btn-sec" onclick="wlClear()">✕ Limpiar</button>
+          </div>
+          <div class="presets-row">
+            <span class="preset-label">Presets:</span>
+            <button class="preset-btn" onclick="wlPreset('techUS')">🇺🇸 Tech US</button>
+            <button class="preset-btn" onclick="wlPreset('cedears')">🇦🇷 Cedears</button>
+            <button class="preset-btn" onclick="wlPreset('bonosD')">💵 Bonos USD</button>
+            <button class="preset-btn" onclick="wlPreset('crypto')">₿ Cripto</button>
+            <button class="preset-btn" onclick="wlPreset('portfolio')">📊 Mix</button>
+            <!-- Toggle ARS/USD para cedears -->
+            <div class="cur-toggle" id="cur-toggle">
+              <button class="cur-btn active" id="cur-usd" onclick="setCurrency('USD')">USD</button>
+              <button class="cur-btn" id="cur-ars" onclick="setCurrency('ARS')">ARS</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla watchlist -->
+        <div class="table-scroll">
+          <table class="data-table" id="wl-table">
+            <thead>
+              <tr>
+                <th>Activo</th>
+                <th>Precio</th>
+                <th>% Día</th>
+                <th>EMA 200W <span class="th-sub">dist %</span></th>
+                <th>RSI 14 <span class="th-sub">semanal</span></th>
+                <th>MACD <span class="th-sub">tendencia</span></th>
+                <th>Vol <span class="th-sub">vs 20D</span></th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="wl-tb">
+              <tr class="row-empty"><td colspan="8">Usá un preset o agregá un ticker para comenzar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer" id="wl-ts"></div>
+
+        <!-- Leyenda -->
+        <div class="legend-row">
+          <span class="leg-item"><span class="b bg">+12%</span> Sobre EMA 200W</span>
+          <span class="leg-item"><span class="b br">−8%</span> Bajo EMA 200W</span>
+          <span class="leg-item"><span class="b br">OB</span> RSI &gt;70</span>
+          <span class="leg-item"><span class="b bb">OS</span> RSI &lt;30</span>
+          <span class="leg-item"><span class="b bg">▲ alcista</span> MACD positivo</span>
+          <span class="leg-item"><span class="b ba">2.1x</span> Vol elevado</span>
+        </div>
+
+        <!-- Portfolio embebido -->
+        <div class="section-label" style="margin-top:2.5rem">Mi portfolio</div>
+        <div class="wl-controls">
+          <div class="wl-row">
+            <input type="text" id="pt-ti" class="wl-input" placeholder="AAPL, GGAL, AL30…" onkeydown="if(event.key==='Enter')ptAdd()"/>
+            <select id="pt-tp" class="wl-select">
+              <option value="equity_us">Acción US</option>
+              <option value="equity_arg">Cedear / ARG</option>
+              <option value="bond">Bono ARG</option>
+              <option value="crypto">Cripto</option>
+            </select>
+            <input type="number" id="pt-qty" class="wl-input-sm" placeholder="Cantidad"/>
+            <input type="number" id="pt-cost" class="wl-input-sm" placeholder="Precio prom."/>
+            <button class="btn-primary" onclick="ptAdd()">+ Agregar</button>
+            <button class="btn-sec" onclick="ptRefreshAll()">↻</button>
+            <button class="btn-sec" onclick="ptClear()">✕</button>
+          </div>
+        </div>
+
+        <!-- Summary cards portfolio -->
+        <div id="pt-summary" class="pt-summary" style="display:none">
+          <div class="pt-card"><div class="pt-label">Valor de mercado</div><div class="pt-val" id="pt-mktval">—</div><div class="pt-sub" id="pt-mktcur"></div></div>
+          <div class="pt-card"><div class="pt-label">Costo total</div><div class="pt-val" id="pt-cost-total">—</div><div class="pt-sub">precio promedio ponderado</div></div>
+          <div class="pt-card"><div class="pt-label">Ganancia / Pérdida</div><div class="pt-val" id="pt-pnl">—</div><div class="pt-sub" id="pt-pnlpct"></div></div>
+          <div class="pt-card"><div class="pt-label">Div. anuales est.</div><div class="pt-val" id="pt-divann">—</div><div class="pt-sub">historial real</div></div>
+        </div>
+
+        <div class="table-scroll" style="margin-top:.75rem">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Activo</th><th>Precio actual</th><th>Cantidad</th>
+                <th>P. prom.</th><th>Valor mercado</th><th>G/P %</th>
+                <th>Div/acción <span class="th-sub">último año</span></th>
+                <th>Div total <span class="th-sub">tu posición</span></th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="pt-tb">
+              <tr class="row-empty"><td colspan="9">Agregá activos a tu portfolio para comenzar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer" id="pt-ts"></div>
+        <div class="table-note">Datos via Yahoo Finance (~15 min diferidos). ⚠ Solo análisis personal, no asesoramiento financiero.</div>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════
+         TAB: CASHFLOW (calendario dividendos)
+    ════════════════════════════════════════════════ -->
+    <div id="tab-cashflow" class="tab-content">
+      <div class="tab-inner">
+        <div class="tab-intro-line">
+          <h1 class="tab-title">Cashflow</h1>
+          <div class="cal-nav">
+            <button class="btn-sm" onclick="calNav(-1)">← Año ant.</button>
+            <button class="btn-sm" onclick="calNav(0)">Hoy</button>
+            <button class="btn-sm" onclick="calNav(1)">Año sig. →</button>
+          </div>
+        </div>
+
+        <div class="cashflow-header">
+          <span class="cf-year" id="cal-title">Calendario 2026</span>
+          <span class="cf-total" id="cal-info"></span>
+        </div>
+
+        <!-- Búsqueda independiente -->
+        <div class="divcal-search">
+          <div class="search-wrap">
+            <input type="text" id="div-search-input" class="search-input" placeholder="Buscar empresa: Apple, YPF, Coca Cola, MSFT…"
+                   oninput="divSearchInput(event)" onkeydown="divSearchKeydown(event)" onblur="setTimeout(hideSuggestions,200)" autocomplete="off"/>
+            <div id="div-suggestions" class="suggestions-box"></div>
+          </div>
+          <button class="btn-sec" onclick="divClear()">✕ Limpiar</button>
+        </div>
+
+        <!-- Chips -->
+        <div id="divcal-chips" class="chip-row">
+          <span class="chip-hint">Buscá una empresa arriba para agregar al calendario</span>
+        </div>
+
+        <!-- Grilla de meses -->
+        <div id="divcal-body" class="divcal-body">
+          <div class="cal-empty-msg">Buscá empresas por nombre y agregálas para ver sus dividendos.</div>
+        </div>
+
+        <!-- Leyenda -->
+        <div class="cal-legend">
+          <span class="cal-leg"><span class="dot-green"></span> Confirmado (historial real)</span>
+          <span class="cal-leg"><span class="dot-amb"></span> Estimado (proyección)</span>
+        </div>
+
+        <div class="table-note" style="margin-top:1rem">Dividendos y yield via Yahoo Finance. ⚠ Verificá fechas oficiales antes de tomar decisiones.</div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        Los rendimientos son <strong>orientativos</strong>. No constituyen asesoramiento financiero.
+      </div>
+      <div class="footer-src">
+        Fuentes: <a href="https://api.argentinadatos.com" target="_blank">ArgentinaDatos</a> ·
+        <a href="https://cafci.org.ar" target="_blank">CAFCI</a> ·
+        <a href="https://www.bcra.gob.ar" target="_blank">BCRA</a> ·
+        <a href="https://finance.yahoo.com" target="_blank">Yahoo Finance</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
